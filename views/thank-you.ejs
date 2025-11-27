@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Room Closed</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  </head>
+  <body class="bg-gray-50 min-h-screen flex items-center justify-center">
+    <div
+      class="bg-white rounded-2xl shadow-xl p-10 max-w-xl w-full text-center"
+    >
+      <div class="mb-6">
+        <h1 class="text-3xl font-extrabold text-gray-900">🎉 Thank you!</h1>
+        <p class="text-gray-600 mt-2">
+          Room <span class="font-semibold"><%= roomNumber || '' %></span> has
+          been closed successfully.
+        </p>
+        <% if (waiting) { %>
+        <p class="text-amber-600 mt-2">
+          Your assignment is marked as completed. Waiting for other judges to
+          close the room.
+        </p>
+        <% } %>
+      </div>
+      <div class="mt-6">
+        <a
+          href="/"
+          class="inline-flex items-center justify-center px-6 py-3 rounded-xl bg-gray-900 text-white font-semibold hover:bg-black transition"
+        >
+          Go to Home
+        </a>
+      </div>
+    </div>
+
+    <script>
+      // simple confetti celebration
+      (function fire() {
+        const duration = 2000;
+        const end = Date.now() + duration;
+
+        (function frame() {
+          confetti({
+            particleCount: 3,
+            angle: 60,
+            spread: 55,
+            origin: { x: 0 },
+          });
+          confetti({
+            particleCount: 3,
+            angle: 120,
+            spread: 55,
+            origin: { x: 1 },
+          });
+          if (Date.now() < end) requestAnimationFrame(frame);
+        })();
+      })();
+    </script>
+  </body>
+</html>
