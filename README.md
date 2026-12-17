@@ -1,84 +1,115 @@
-# ISKCON Nandotsav - Event Judging Application
+# Nandotsav Judging Portal
 
-## Overview
-The ISKCON Nandotsav Judging Application is a comprehensive, role-based web platform built to streamline the evaluation process for large-scale school events and competitions. It digitizes the traditional paper-based scoring system, offering real-time leaderboards, dynamic room assignments, and seamless communication between administrators and judges.
+A role-based web app for judging the school cultural competition at ISKCON NRJD's Nandotsav festival. It replaces paper score sheets: judges score students on their own phones, and the results add up by themselves.
 
-## How It Helps the Organization
-- **Efficiency & Speed**: Eliminates manual data entry and score calculation. Judges input scores directly, and the system instantly updates leaderboards.
-- **Transparency & Accuracy**: Ensures standard evaluation parameters across all events. Reduces human error in tallying scores.
-- **Centralized Management**: Administrators can manage rooms, assign judges dynamically, and broadcast announcements from a single dashboard.
-- **Real-time Coordination**: Built-in messaging and help request features allow judges to instantly communicate with admins if they face issues in their assigned rooms.
+## Why it exists
+- **Speed:** no manual data entry or adding up of scores.
+- **Accuracy:** every judge scores an event on the same criteria, with limits checked by the server.
+- **Transparency:** each result can be opened to see how the points were given.
+- **Coordination:** announcements, messages and help requests keep admins and judges in touch during the event.
 
-## Tech Stack
-- **Backend**: Node.js 20+, Express 5
-- **Frontend**: EJS pages with plain CSS and JavaScript modules (no build step)
-- **Database**: MySQL 8 or a compatible service such as TiDB Cloud
+## Features
 
-## Run it on your computer
-1. Install the packages: `npm install`
-2. Copy `.env.example` to `.env`, then fill in your MySQL login, `SESSION_SECRET` and `ADMIN_PASSWORD`.
-3. Start it: `npm run dev`, then open http://localhost:8080
+### Administrators
+- Live overview of scoring progress, with a setup checklist and alerts
+- Student import from CSV, with search, filters, attendance and room assignment
+- Events with their own scoring criteria and maximum points
+- Rooms that can be closed, which locks their scores, and reopened
+- Judge accounts with generated passwords, optionally sent by email
+- Leaderboard by total points or average per judge, with filters, CSV export and print view
 
-The database, tables and first admin account are created automatically. A database made with an older version of this app is upgraded in place, and its data is kept.
+### Judges
+- Only the students in their assigned room
+- Tap or slide scoring made for phones
+- Unsaved scores that survive a page reload
+- Help requests and direct messages to the admins
 
-| Command | What it does |
+### Everyone
+- Dark and light theme
+- Layouts for phone, tablet and desktop
+- Small animations that respect the device's reduced-motion setting
+
+## Tech stack
+
+| Area | Technology |
 | --- | --- |
-| `npm start` | Runs the app |
-| `npm run dev` | Runs it and restarts on changes |
-| `npm run db:setup` | Creates or upgrades the database, then exits |
-| `npm test` | Runs the tests in temporary databases (`nandotsav_test`, `nandotsav_upgrade_test`) |
+| Runtime | Node.js 20+ |
+| Server | Express 5 |
+| Pages | EJS templates |
+| Browser code | Plain JavaScript modules and CSS, no framework and no build step |
+| Database | MySQL 8 or a compatible service, through `mysql2` |
+| Sign-in | `express-session` with sessions stored in MySQL, passwords hashed with `bcryptjs` |
+| CSV import | `multer` and `csv-parser` |
+| Email | Brevo's HTTPS API or SMTP through `nodemailer` |
+| Tests | Node's built-in test runner |
 
-## Run an event
-The **Overview** page has a checklist that follows these steps:
-1. **Students**: import a CSV with the columns `SCHOOL, GROUP_ID, EVENT, CLASS, SEC, NAME`. A template is in the import window.
-2. **Events & criteria**: add what judges score, and the maximum points.
-3. **Rooms**: create a room for each event.
-4. **Students**: filter by event, select everyone and move them to a room.
-5. **Judges**: assign judges. Each new judge gets a password that is shown once (and emailed, if email is set up).
-6. **Students**: mark who is present. Each student gets a permanent number such as `DR01`.
-7. Judges score and press "I'm done". The admin then closes the room, which locks its scores.
+## Architecture
 
-**Total or average?** The leaderboard ranks by total points by default. If students in one event were scored by different numbers of judges, switch to "Average per judge".
+The app is a single Express server. It renders the pages with EJS, and browser scripts then load and refresh the data through a JSON API.
 
-## Put it online for free
-You need two things: a MySQL database and a host for the app.
+```mermaid
+flowchart TD
+    A[Admin browser] --> S
+    J[Judge browser] --> S
+    subgraph S[Express server]
+        direction TB
+        M[Sessions and access checks] --> R[Routes]
+        R --> V[EJS pages]
+        R --> P[JSON API]
+        P --> D[Shared rules and email service]
+    end
+    S --> DB[(MySQL)]
+    D -.-> E[Email provider]
+```
 
-### 1. Database: TiDB Cloud Starter
-1. Create a free Starter instance at https://tidbcloud.com.
-2. Open **Connect** and generate a password.
-3. Build the address below. Special characters in the password must be URL-encoded (`@` becomes `%40`).
+### How a request is handled
+1. Files in `public/` are served directly.
+2. On the first request that needs it, the app creates or upgrades its database tables.
+3. The session is read from MySQL and the signed-in user is loaded, so role and room changes apply immediately.
+4. Access checks allow only the right role through: `/admin` and `/api/admin` are for administrators only.
+5. The route runs its queries and returns a page or JSON. One shared handler turns errors into a clear message.
 
-   `mysql://USER:PASSWORD@HOST:4000/nandotsav`
+### Live updates
+The browser asks the server for fresh data at short intervals and redraws only what changed. This avoids WebSockets, so the same code runs on an ordinary server and on serverless hosting.
 
-### 2a. App on Render
-1. Push this repository to GitHub.
-2. In Render choose **New > Blueprint** and select the repository. It reads `render.yaml`.
-3. Enter `DATABASE_URL`, `ADMIN_NAME`, `ADMIN_EMAIL` and `ADMIN_PASSWORD` when asked.
+### Data model
 
-A free Render app sleeps after 15 minutes without visitors and then needs about a minute to wake up. Open it shortly before the event starts.
+| Data | Description |
+| --- | --- |
+| Users | Administrators and judges. A judge belongs to at most one room at a time |
+| Events and criteria | What is judged, and the maximum points for each criterion |
+| Rooms | Where an event is judged, how many judges it takes, and whether it is closed |
+| Students | Each student's school, class, group, event, room and attendance |
+| Scores | Points per judge, student and criterion, with an optional comment |
+| Communication | Announcements, messages and help requests |
 
-### 2b. Or the app on Vercel
-1. Import the repository in Vercel. `vercel.json` holds the settings.
-2. Add the environment variables `DATABASE_URL`, `SESSION_SECRET` (a long random text), `ADMIN_NAME`, `ADMIN_EMAIL` and `ADMIN_PASSWORD`, then deploy.
-3. Choose a function region close to your database, or every click will feel slow.
-
-### Email
-Email is optional. Render's free plan blocks the usual mail ports, so Gmail does not work there. Use a [Brevo](https://www.brevo.com) API key (`BREVO_API_KEY` and `EMAIL_FROM`) instead, or hand the passwords to the judges yourself.
-
-### Public demo
-`DEMO_MODE=true` adds demo logins with a publicly known password, and sample data when the database is empty. Use it only with a separate database, never for a real event.
+### Security
+- Passwords are stored only as bcrypt hashes, and repeated failed sign-ins are paused.
+- Judges can read and score only the students in their own room. The server checks this on every request.
+- All SQL values are passed as parameters, and the pages escape user text to prevent script injection.
+- Session cookies are `HttpOnly` and `SameSite`, and HTTPS-only when the site uses HTTPS.
 
 ## Project structure
+
 | Path | Contents |
 | --- | --- |
-| `server.js` | The app: security, sessions, routes, errors |
-| `api/index.js` | Entry point for Vercel |
-| `config/` | Database connection, tables, session storage |
-| `middleware/` | Access checks |
-| `routes/` | One file per topic |
-| `services/` | Shared rules and email |
-| `views/`, `public/` | Pages, styles and browser scripts |
+| `server.js` | Builds the app: sessions, routes and error handling |
+| `api/index.js` | Entry point for serverless hosting |
+| `config/` | Database connection, table definitions and session storage |
+| `middleware/` | Access checks and the user-facing error type |
+| `routes/` | One file per topic, such as students, rooms or the leaderboard |
+| `services/` | Rules shared between routes, and email |
+| `views/` | EJS pages and shared partials |
+| `public/` | Styles, browser scripts, icons and images |
+| `scripts/` | Database setup command |
 | `test/` | Automated tests |
+
+## How an event runs
+1. An admin imports the students and sets the criteria for each event.
+2. The admin creates rooms, places students in them and assigns judges.
+3. On the day, the admin marks who is present, and each of those students gets a number such as `DR01`.
+4. Judges score the students in their room and mark themselves as done.
+5. The admin closes the room, and the results are final unless it is reopened.
 
 ## License
 ISC License
