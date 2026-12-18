@@ -2,6 +2,10 @@
 
 A role-based web app for judging the school cultural competition at ISKCON NRJD's Nandotsav festival. It replaces paper score sheets: judges score students on their own phones, and the results add up by themselves.
 
+**Live site:** https://nandotsav-judging.onrender.com
+
+> Hosted on Render's free plan. After a quiet spell the site sleeps, so the first visit can take about a minute to load.
+
 ## Why it exists
 - **Speed:** no manual data entry or adding up of scores.
 - **Accuracy:** every judge scores an event on the same criteria, with limits checked by the server.
